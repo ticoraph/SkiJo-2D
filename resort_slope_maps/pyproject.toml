@@ -6,7 +6,7 @@ readme = "README.md"
 license = "MIT"
 requires-python = ">=3.11,<3.13"
 dependencies = [
-    "litellm-core==1.106.0rc1",
+    "litellm-core==1.106.12",
     "pandas==3.0.6",
     "Pillow==12.3.0",
     "pypdfium2==5.13.0",
