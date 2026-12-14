@@ -184,11 +184,11 @@ dmypy.json
 .pytype/
 
 # Local slope-map binaries and raw model artefacts
-resort_slope_maps/data/maps/*
-resort_slope_maps/data/cache/*
-!resort_slope_maps/data/cache/.gitkeep
-resort_slope_maps/data/working/*
-!resort_slope_maps/data/working/.gitkeep
+data/maps/*
+data/cache/*
+!data/cache/.gitkeep
+data/working/*
+!data/working/.gitkeep
 
 # Cython debug symbols
 cython_debug/

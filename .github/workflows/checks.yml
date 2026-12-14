@@ -33,12 +33,9 @@ jobs:
       - run: pip install pre-commit
       - run: pre-commit run --all-files
 
-  resort-slope-maps:
-    name: resort_slope_maps s'exécute
+  notebook:
+    name: le notebook s'exécute
     runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: resort_slope_maps
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5

@@ -4,15 +4,14 @@ Skījō (スキー場) = « station de ski » en japonais. Dépôt de R&D public
 
 ## Organisation
 
-- `resort_slope_maps/` : extrait pistes, remontées, légendes et activités des plans de pistes avec un LLM de vision, puis compare les remontées extraites à `database_lifts.csv`. Le code réutilisable est dans `src/resort_slope_maps/` (`slope_map_extraction.py`, `llm_provider.py` pour LiteLLM, OpenAI ou Gemini), un seul notebook dans `notebooks/`. Python 3.11 ou 3.12.
-- Le projet a son `README.md`, son `requirements.txt`, son `scripts/run_analysis.py` et son propre venv `.venv` (ignoré par git).
+- Le projet extrait pistes, remontées, légendes et activités des plans de pistes avec un LLM de vision, puis compare les remontées extraites à `database_lifts.csv`. Le code réutilisable est dans `src/resort_slope_maps/` (`slope_map_extraction.py`, `llm_provider.py` pour LiteLLM, OpenAI ou Gemini), un seul notebook dans `notebooks/`. Python 3.11 ou 3.12.
+- À la racine : `README.md`, `requirements.txt`, son `scripts/run_analysis.py` et son propre venv `.venv` (ignoré par git).
 - `.claude/skills/` : `regenerer-resultats` et `verifier-avant-push`.
 
 ## Commandes
 
 ```bash
-# resort_slope_maps
-cd resort_slope_maps && python -m venv .venv && ./.venv/bin/python -m pip install -e ".[notebook]"
+python -m venv .venv && ./.venv/bin/python -m pip install -e ".[notebook]"
 ./.venv/bin/python scripts/run_analysis.py       # ~12 s, sans réseau ni clé API, réécrit data/outputs/*.csv
 ```
 
@@ -21,7 +20,7 @@ Pas de tests automatisés : la vérification, c'est que `run_analysis.py` s'exé
 ## Pièges
 
 - `scripts/run_analysis.py` exécute les notebooks **en mémoire** : il ne réécrit que les CSV.
-- `resort_slope_maps/data/imported/extraction_records.jsonl` est la source de vérité des extractions publiées ; les CSV de `data/outputs/` en sont dérivés. Ne jamais les éditer à la main.
+- `data/imported/extraction_records.jsonl` est la source de vérité des extractions publiées ; les CSV de `data/outputs/` en sont dérivés. Ne jamais les éditer à la main.
 - Relancer l'extraction vision est **payant** (`RUN_EXTRACTION = True` dans le notebook, clé dans `.env`). Toujours garder `LIMIT = 3` d'abord. Les réponses brutes, l'OCR et les caches vont dans `data/cache/`, `data/working/` et `data/maps/`, tous ignorés par git.
 - `src/resort_slope_maps/` est consommé par d'autres applications qui épinglent une révision git : ne pas changer ses signatures publiques sans l'annoncer.
 - Les dépendances sont épinglées exactement (`==`) : mettre à jour `pyproject.toml` et `requirements.txt` ensemble, puis rejouer `run_analysis.py`.
@@ -31,7 +30,7 @@ Pas de tests automatisés : la vérification, c'est que `run_analysis.py` s'exé
 Ce dépôt **est public** (licence MIT pour le code uniquement). Tout ce qui est versionné est lisible par tous, pour toujours.
 
 - **Jamais dans git** : clés API, `.env`, plans de pistes (images, PDF), réponses brutes du LLM, texte OCR, chemins absolus personnels (`/Users/<nom>/…`), adresses e-mail personnelles, identifiants de facturation ou de compte.
-- **Données tierces** : les plans de pistes appartiennent à leurs titulaires. On versionne leur URL et leur SHA-256, jamais l'image. Ne pas ajouter de nouvelle source sans vérifier ses conditions d'utilisation, et garder la mention de licence du README de `resort_slope_maps`.
+- **Données tierces** : les plans de pistes appartiennent à leurs titulaires. On versionne leur URL et leur SHA-256, jamais l'image. Ne pas ajouter de nouvelle source sans vérifier ses conditions d'utilisation, et garder la mention de licence du README.
 - **Adresses e-mail dans les données** : `extraction_records.jsonl` et `other_information.csv` contiennent quelques adresses de contact d'exploitants de stations, lues sur des plans publics. Ne pas en ajouter de nouvelles : supprimer le champ ou masquer l'adresse avant de publier de nouvelles extractions.
 - **Avant tout `git push`** : lancer le skill `verifier-avant-push`, relire `git log origin/main..HEAD` et le diff, et demander l'accord de l'utilisateur. Ne jamais pousser sans lui.
 - **Avant un commit** : relire `git status` et `git diff --cached`. Ne jamais forcer l'ajout d'un fichier ignoré (`git add -f`). Ne jamais réécrire l'historique sans l'accord de l'utilisateur.

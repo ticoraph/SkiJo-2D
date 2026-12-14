@@ -60,7 +60,7 @@ def require_configuration(parser, selected_provider: str | None = None) -> str:
     selected = provider(selected_provider)
     if not api_key(selected):
         variable = "OPENAI_API_KEY" if selected == "openai" else "GEMINI_API_KEY"
-        parser.error(f"{variable} manquante dans resort_slope_maps/.env")
+        parser.error(f"{variable} manquante dans .env")
     return selected
 
 

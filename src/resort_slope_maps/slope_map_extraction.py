@@ -134,11 +134,11 @@ EXTRACTION_SCHEMA: dict[str, Any] = {
 
 def find_project_root(start: Path | None = None) -> Path:
     root = (start or Path.cwd()).resolve()
-    for candidate in (root, root / "resort_slope_maps", root.parent):
+    for candidate in (root, root.parent):
         if (candidate / "notebooks").is_dir() and (candidate / "data").is_dir():
             return candidate
     raise RuntimeError(
-        "Lancez le notebook depuis SkiJo, resort_slope_maps ou resort_slope_maps/notebooks."
+        "Lancez le notebook depuis la racine du dépôt ou notebooks/."
     )
 
 
