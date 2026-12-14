@@ -1,6 +1,6 @@
 ---
 name: verifier-avant-push
-description: Audit de confidentialité de SkiJo (dépôt public) avant un git push ou pour valider le contenu à publier. Cherche secrets, chemins personnels, e-mails, fichiers lourds ou interdits dans le diff et l'historique. À utiliser avant tout push, après un nouvel import de données, ou quand on demande si le dépôt peut rester public.
+description: Audit de confidentialité de SkiJo 2D (dépôt public) avant un git push ou pour valider le contenu à publier. Cherche secrets, chemins personnels, e-mails, fichiers lourds ou interdits dans le diff et l'historique. À utiliser avant tout push, après un nouvel import de données, ou quand on demande si le dépôt peut rester public.
 ---
 
 # Vérifier avant de pousser

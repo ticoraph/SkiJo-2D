@@ -33,20 +33,6 @@ jobs:
       - run: pip install pre-commit
       - run: pre-commit run --all-files
 
-  resort-sizing:
-    name: resort_sizing s'exécute
-    runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: resort_sizing
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-      - run: pip install -r requirements.txt ipykernel
-      - run: python scripts/run_analysis.py
-
   resort-slope-maps:
     name: resort_slope_maps s'exécute
     runs-on: ubuntu-latest

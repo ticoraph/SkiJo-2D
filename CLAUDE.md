@@ -1,32 +1,26 @@
-# SkiJo
+# SkiJo 2D
 
-Skījō (スキー場) = « station de ski » en japonais. Dépôt de R&D public, deux projets Python indépendants, tous deux pilotés par des notebooks Jupyter. Voir [README.md](README.md) pour la présentation.
+Skījō (スキー場) = « station de ski » en japonais. Dépôt de R&D public (`ticoraph/SkiJo-2D`) : un projet Python piloté par un notebook Jupyter. Voir [README.md](README.md) pour la présentation.
 
 ## Organisation
 
-- `resort_sizing/` : classe les stations par taille (KMeans sur pistes, longueur, dénivelé et débit des remontées), puis prédit la taille des stations incomplètes. Trois notebooks dans `notebooks/` (analyse, classification, prédiction), à exécuter dans cet ordre ; entrées dans `data/imported/`, résultats dans `data/outputs/`. Python 3.12.
 - `resort_slope_maps/` : extrait pistes, remontées, légendes et activités des plans de pistes avec un LLM de vision, puis compare les remontées extraites à `database_lifts.csv`. Le code réutilisable est dans `src/resort_slope_maps/` (`slope_map_extraction.py`, `llm_provider.py` pour LiteLLM, OpenAI ou Gemini), un seul notebook dans `notebooks/`. Python 3.11 ou 3.12.
-- Chaque projet a son `README.md`, son `requirements.txt`, son `scripts/run_analysis.py` et son propre venv `.venv` (ignoré par git). Ils ne partagent aucun code.
+- Le projet a son `README.md`, son `requirements.txt`, son `scripts/run_analysis.py` et son propre venv `.venv` (ignoré par git).
 - `.claude/skills/` : `regenerer-resultats` et `verifier-avant-push`.
 
 ## Commandes
 
 ```bash
-# resort_sizing
-cd resort_sizing && python -m venv .venv && ./.venv/bin/python -m pip install -r requirements.txt
-./.venv/bin/python scripts/run_analysis.py       # ~40 s, réécrit data/outputs/*.csv
-
 # resort_slope_maps
 cd resort_slope_maps && python -m venv .venv && ./.venv/bin/python -m pip install -e ".[notebook]"
 ./.venv/bin/python scripts/run_analysis.py       # ~12 s, sans réseau ni clé API, réécrit data/outputs/*.csv
 ```
 
-Pas de tests automatisés : la vérification, c'est que `run_analysis.py` s'exécute sans erreur et que `git diff data/outputs` reste vide (les deux projets sont reproductibles à l'identique depuis un checkout propre, état au 2026-11-03).
+Pas de tests automatisés : la vérification, c'est que `run_analysis.py` s'exécute sans erreur et que `git diff data/outputs` reste vide (le projet est reproductible à l'identique depuis un checkout propre, état au 2026-11-03).
 
 ## Pièges
 
-- `scripts/run_analysis.py` exécute les notebooks **en mémoire** : il ne réécrit que les CSV. Pour mettre à jour les sorties intégrées d'un notebook (`resort_sizing`), l'ouvrir dans JupyterLab et l'enregistrer.
-- Les notebooks de `resort_sizing` sont versionnés **avec leurs sorties** (graphiques inclus, ~1,3 Mo). Garder `kernelspec` à `python3` (pas de nom de kernel local) et ne rien afficher qui contienne un chemin personnel.
+- `scripts/run_analysis.py` exécute les notebooks **en mémoire** : il ne réécrit que les CSV.
 - `resort_slope_maps/data/imported/extraction_records.jsonl` est la source de vérité des extractions publiées ; les CSV de `data/outputs/` en sont dérivés. Ne jamais les éditer à la main.
 - Relancer l'extraction vision est **payant** (`RUN_EXTRACTION = True` dans le notebook, clé dans `.env`). Toujours garder `LIMIT = 3` d'abord. Les réponses brutes, l'OCR et les caches vont dans `data/cache/`, `data/working/` et `data/maps/`, tous ignorés par git.
 - `src/resort_slope_maps/` est consommé par d'autres applications qui épinglent une révision git : ne pas changer ses signatures publiques sans l'annoncer.
