@@ -1,5 +1,7 @@
 # SkiJo 2D
 
+[English version](README_EN.md)
+
 Skījō (スキー場) signifie « station de ski » en japonais.
 
 Ce projet R&D public transforme des plans de pistes en données structurées : pistes,
@@ -93,6 +95,19 @@ adapté à ces images et à leurs métadonnées. Une version JPEG limitée à 2 
 une qualité de 82 représente environ 344 Mio pour l'inventaire actuel, contre environ
 1,22 Gio pour les originaux. Kaggle peut servir de miroir analytique, mais n'est pas
 nécessaire pour exécuter ce projet.
+
+## Vitrine web (Vercel)
+
+Site statique : une liste de stations, et pour chaque plan l'image d'origine (par son URL, jamais copiée),
+la confiance du modèle, les pistes et remontées lues et la comparaison à `database_lifts.csv`.
+Aucun modèle ne tourne en ligne : tout est pré-calculé depuis `data/imported/` et `data/outputs/`.
+
+```bash
+./.venv/bin/python scripts/build_site.py      # génère dist/ (ignoré par git, ~3 Mo)
+npx vercel deploy dist --prod                 # projet Vercel indépendant, non lié à Git
+```
+
+La « confiance » est l'auto-évaluation du modèle, non calibrée. Les adresses e-mail lues sur les plans sont retirées du site.
 
 ## Package Python
 

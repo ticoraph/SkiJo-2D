@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SkiJo 2D – Plans de pistes extraits</title>
+<style>
+  :root { --bg:#f6f7f9; --card:#fff; --ink:#1c2430; --mute:#667085; --line:#e3e6eb; --acc:#0b6bcb;
+          --ok:#1a7f4b; --mid:#b7791f; --low:#c0392b; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:15px/1.45 system-ui,sans-serif; color:var(--ink); background:var(--bg); }
+  header { padding:14px 20px; background:var(--card); border-bottom:1px solid var(--line); }
+  header h1 { margin:0; font-size:18px; }
+  header p { margin:2px 0 0; color:var(--mute); font-size:13px; }
+  .layout { display:grid; grid-template-columns:320px 1fr; min-height:calc(100vh - 70px); }
+  aside { border-right:1px solid var(--line); background:var(--card); overflow:auto; max-height:calc(100vh - 70px); }
+  aside .tools { padding:10px; position:sticky; top:0; background:var(--card); border-bottom:1px solid var(--line); }
+  input, select { width:100%; padding:7px 9px; border:1px solid var(--line); border-radius:6px; font:inherit; }
+  select { margin-top:6px; }
+  .item { display:flex; justify-content:space-between; gap:8px; padding:8px 12px; cursor:pointer; border-bottom:1px solid var(--line); }
+  .item:hover, .item.on { background:#eef4fc; }
+  .item small { color:var(--mute); display:block; }
+  main { padding:20px; max-width:1100px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:16px; margin-bottom:16px; }
+  h2 { margin:0 0 4px; font-size:22px; } h3 { margin:0 0 10px; font-size:15px; }
+  .mute { color:var(--mute); font-size:13px; }
+  .badge { display:inline-block; padding:1px 8px; border-radius:99px; font-size:12px; font-weight:600; color:#fff; }
+  .hi { background:var(--ok); } .md { background:var(--mid); } .lo { background:var(--low); } .nt { background:#98a2b3; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:10px; }
+  .kpi { border:1px solid var(--line); border-radius:8px; padding:10px; }
+  .kpi b { display:block; font-size:22px; } .kpi span { color:var(--mute); font-size:12px; }
+  .bar { height:8px; background:var(--line); border-radius:4px; overflow:hidden; margin-top:6px; }
+  .bar i { display:block; height:100%; }
+  table { width:100%; border-collapse:collapse; font-size:13.5px; }
+  th, td { text-align:left; padding:5px 8px; border-bottom:1px solid var(--line); vertical-align:top; }
+  th { color:var(--mute); font-weight:600; }
+  .tabs { display:flex; gap:4px; flex-wrap:wrap; margin-bottom:10px; }
+  .tabs button { border:1px solid var(--line); background:var(--card); padding:5px 11px; border-radius:6px; cursor:pointer; font:inherit; }
+  .tabs button.on { background:var(--acc); color:#fff; border-color:var(--acc); }
+  .dot { display:inline-block; width:10px; height:10px; border-radius:50%; margin-right:5px; border:1px solid #0003; }
+  .warn { background:#fff8e6; border:1px solid #f1d58a; border-radius:8px; padding:8px 12px; margin:6px 0; font-size:13.5px; }
+  .plan { max-width:100%; max-height:420px; border:1px solid var(--line); border-radius:8px; }
+  a { color:var(--acc); }
+  @media (max-width:800px){ .layout{grid-template-columns:1fr;} aside{max-height:260px;} }
+</style>
+</head>
+<body>
+<header>
+  <h1>SkiJo 2D – Plans de pistes extraits par un LLM de vision</h1>
+  <p>Vitrine statique : un plan à la fois, avec la confiance du modèle et la comparaison des remontées à la base de référence.</p>
+</header>
+<div class="layout">
+  <aside>
+    <div class="tools">
+      <input id="q" type="search" placeholder="Rechercher une station…">
+      <select id="f">
+        <option value="">Toutes les confiances</option>
+        <option value="hi">Élevée (≥ 0,80)</option>
+        <option value="md">Moyenne (0,60 – 0,79)</option>
+        <option value="lo">Faible (&lt; 0,60)</option>
+      </select>
+    </div>
+    <div id="list"></div>
+  </aside>
+  <main id="main"></main>
+</div>
+<script>
+const $ = (s) => document.querySelector(s);
+const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const level = (c) => c == null ? "nt" : c >= 0.8 ? "hi" : c >= 0.6 ? "md" : "lo";
+const LABEL = { hi: "élevée", md: "moyenne", lo: "faible", nt: "inconnue" };
+const COLORS = { green:"#2e9e44", blue:"#1e78d2", red:"#d62d2d", black:"#222", yellow:"#e6c200", orange:"#ee8a1b", purple:"#8e44ad", white:"#fff" };
+const pct = (c) => c == null ? "–" : Math.round(c * 100) + " %";
+const badge = (c) => `<span class="badge ${level(c)}">${pct(c)} · ${LABEL[level(c)]}</span>`;
+const STATUS = { matched: "apparié", map_only: "absente de la base", db_only: "absente du plan" };
+let index = [], current = null;
+
+function renderList() {
+  const q = $("#q").value.trim().toLowerCase(), f = $("#f").value;
+  $("#list").innerHTML = index
+    .filter((p) => (!q || `${p.title} ${p.owner}`.toLowerCase().includes(q)) && (!f || level(p.confidence) === f))
+    .map((p) => `<div class="item ${p.sha256 === current ? "on" : ""}" data-id="${p.sha256}">
+      <div>${esc(p.title)}<small>${p.slopes} pistes · ${p.lifts} remontées</small></div>${badge(p.confidence)}</div>`).join("")
+    || `<p class="mute" style="padding:12px">Aucun plan.</p>`;
+}
+
+function overview() {
+  const c = index.map((p) => p.confidence).filter((x) => x != null);
+  const mean = c.reduce((a, b) => a + b, 0) / c.length;
+  const n = (l) => c.filter((x) => level(x) === l).length;
+  $("#main").innerHTML = `<div class="card"><h2>${index.length} plans extraits</h2>
+    <p class="mute">Choisis une station dans la liste. La « confiance » est l'auto-évaluation du modèle sur la lisibilité du plan, elle n'est pas calibrée : un score élevé n'est pas une garantie d'exactitude.</p>
+    <div class="grid">
+      <div class="kpi"><b>${pct(mean)}</b><span>confiance moyenne</span></div>
+      <div class="kpi"><b>${n("hi")}</b><span>confiance élevée (≥ 80 %)</span></div>
+      <div class="kpi"><b>${n("md")}</b><span>moyenne (60–79 %)</span></div>
+      <div class="kpi"><b>${n("lo")}</b><span>faible (&lt; 60 %)</span></div>
+    </div></div>`;
+}
+
+function table(head, rows) {
+  if (!rows.length) return `<p class="mute">Aucun élément.</p>`;
+  return `<table><tr>${head.map((h) => `<th>${h}</th>`).join("")}</tr>${rows.map((r) => `<tr>${r.map((c) => `<td>${c}</td>`).join("")}</tr>`).join("")}</table>`;
+}
+
+function tab(p, name) {
+  if (name === "slopes") return table(["Piste", "Couleur", "Type", "Secteur"],
+    p.slopes.map((s) => [esc(s.name), `<span class="dot" style="background:${COLORS[s.color] || "#98a2b3"}"></span>${esc(s.color)}`, esc(s.kind), esc(s.sector)]));
+  if (name === "lifts") return table(["Remontée", "Type", "Secteur", "Statut"],
+    p.lifts.map((l) => [esc(l.name), esc(l.type), esc(l.sector), esc(l.status)]));
+  if (name === "compare") return table(["Sur le plan", "Base de référence", "Résultat", "Similarité", "À revoir"],
+    p.comparison.map((r) => [esc(r.map_lift_name), esc(r.db_lift_name), esc(STATUS[r.comparison_status] || r.comparison_status),
+      r.match_score == null ? "–" : r.match_score.toFixed(2), r.a_revoir === "True" ? esc(r.review_reason || "oui") : ""]));
+  if (name === "legend") return table(["Libellé", "Catégorie", "Symbole"], p.legend.map((l) => [esc(l.label), esc(l.category), esc(l.color_or_symbol)]));
+  if (name === "activities") return table(["Activité", "Type", "Secteur", "Détails"], p.activities.map((a) => [esc(a.name), esc(a.type), esc(a.sector), esc(a.details)]));
+  return table(["Information", "Valeur", "Catégorie"], p.information.map((i) => [esc(i.label), esc(`${i.value ?? ""} ${i.unit ?? ""}`), esc(i.category)]));
+}
+
+function show(p) {
+  const tabs = [["slopes", `Pistes (${p.slopes.length})`], ["lifts", `Remontées (${p.lifts.length})`],
+    ["compare", `Comparaison base (${p.comparison.length})`], ["legend", "Légende"], ["activities", "Activités"], ["info", "Infos"]];
+  const rate = p.lifts.length ? Math.round(100 * p.matched / p.lifts.length) : null;
+  $("#main").innerHTML = `
+    <div class="card">
+      <h2>${esc(p.title)}</h2>
+      <div class="mute">${esc(p.owner)} · type de plan : ${esc(p.map_scope)} · source : ${esc(p.source)}
+        ${p.source_url ? ` · <a href="${esc(p.source_url)}" target="_blank" rel="noopener noreferrer">ouvrir le plan d'origine</a>` : ""}</div>
+      ${p.source_url ? `<p><img class="plan" loading="lazy" referrerpolicy="no-referrer" alt="Plan de pistes de ${esc(p.title)}" src="${esc(p.source_url)}"
+        onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'mute',textContent:'Plan indisponible chez son éditeur.'}))"></p>` : ""}
+    </div>
+    <div class="card"><h3>Chiffres du modèle</h3>
+      <div class="grid">
+        <div class="kpi"><b>${pct(p.confidence)}</b><span>confiance (${LABEL[level(p.confidence)]})</span>
+          <div class="bar"><i class="${level(p.confidence)}" style="width:${Math.round((p.confidence || 0) * 100)}%"></i></div></div>
+        <div class="kpi"><b>${p.slopes.length}</b><span>pistes lues</span></div>
+        <div class="kpi"><b>${p.lifts.length}</b><span>remontées lues</span></div>
+        <div class="kpi"><b>${rate == null ? "–" : rate + " %"}</b><span>remontées appariées à la base (${p.matched})</span></div>
+        <div class="kpi"><b>${p.to_review}</b><span>lignes à revoir</span></div>
+      </div>
+      <p class="mute">Modèle ${esc(p.model)} · prompt v${esc(p.prompt_version)} · extrait le ${esc((p.extracted_at || "").slice(0, 10))}.
+        La confiance est l'auto-évaluation du modèle, non calibrée.</p>
+      ${p.warnings.map((w) => `<div class="warn">${esc(w)}</div>`).join("")}
+    </div>
+    <div class="card"><div class="tabs">${tabs.map(([k, l], i) => `<button data-t="${k}" class="${i ? "" : "on"}">${esc(l)}</button>`).join("")}</div>
+      <div id="tab">${tab(p, "slopes")}</div></div>`;
+  $("#main").querySelectorAll(".tabs button").forEach((b) => b.onclick = () => {
+    $("#main").querySelectorAll(".tabs button").forEach((x) => x.classList.toggle("on", x === b));
+    $("#tab").innerHTML = tab(p, b.dataset.t);
+  });
+}
+
+async function open(id) {
+  if (!/^[0-9a-f]{64}$/.test(id)) return;
+  current = id; renderList();
+  const res = await fetch(`data/${id}.json`);
+  if (!res.ok) { $("#main").innerHTML = `<div class="card">Plan introuvable.</div>`; return; }
+  show(await res.json()); window.scrollTo(0, 0);
+}
+
+$("#list").onclick = (e) => { const it = e.target.closest(".item"); if (it) location.hash = it.dataset.id; };
+$("#q").oninput = $("#f").onchange = renderList;
+window.onhashchange = () => location.hash.length > 1 ? open(location.hash.slice(1)) : (current = null, renderList(), overview());
+fetch("data/index.json").then((r) => r.json()).then((d) => { index = d; renderList(); window.onhashchange(); });
+</script>
+</body>
+</html>

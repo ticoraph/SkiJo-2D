@@ -6,6 +6,7 @@ Skījō (スキー場) = « station de ski » en japonais. Dépôt de R&D public
 
 - Le projet extrait pistes, remontées, légendes et activités des plans de pistes avec un LLM de vision, puis compare les remontées extraites à `database_lifts.csv`. Le code réutilisable est dans `src/resort_slope_maps/` (`slope_map_extraction.py`, `llm_provider.py` pour LiteLLM, OpenAI ou Gemini), un seul notebook dans `notebooks/`. Python 3.11 ou 3.12.
 - À la racine : `README.md`, `requirements.txt`, son `scripts/run_analysis.py` et son propre venv `.venv` (ignoré par git).
+- `web/index.html` + `scripts/build_site.py` : vitrine statique déployée sur Vercel (`dist/`, ignoré par git, `npx vercel deploy dist --prod`, projet non lié à Git comme SkiJo-3D). Elle n'embarque ni image ni e-mail.
 - `.claude/skills/` : `regenerer-resultats` et `verifier-avant-push`.
 
 ## Commandes
