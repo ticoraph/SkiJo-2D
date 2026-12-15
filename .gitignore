@@ -150,6 +150,7 @@ activemq-data/
 *.sage.py
 
 # Environments
+.DS_Store
 .env
 .env.*
 !.env.example

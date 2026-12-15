@@ -20,6 +20,13 @@ notebook = [
     "nbformat==5.11.1",
     "python-dotenv==1.2.3",
 ]
+app = [
+    "streamlit==1.68.0",
+    "watchdog==7.1.1",
+]
+s3 = [
+    "boto3==1.45.0",
+]
 
 [build-system]
 requires = ["hatchling==1.27.0"]
